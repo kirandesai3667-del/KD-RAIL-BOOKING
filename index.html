@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KD Rail Booking | Premium Railway Ticket Booking</title>
+    <style>
+        /* CSS Variables & Theme */
+        :root {
+            --navy-blue: #0A192F;
+            --railway-blue: #1C4E80;
+            --white: #FFFFFF;
+            --light-grey: #F5F7FA;
+            --text-dark: #333333;
+            --text-light: #666666;
+            --accent-orange: #E25A24;
+            --success: #28a745;
+            --danger: #dc3545;
+            --border-radius: 8px;
+            --box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        /* Reset & Base */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--light-grey); color: var(--text-dark); line-height: 1.6; }
+        a { text-decoration: none; color: inherit; }
+        ul { list-style: none; }
+        
+        /* Navigation */
+        .navbar { background-color: var(--navy-blue); color: var(--white); padding: 1rem 5%; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+        .brand { font-size: 1.5rem; font-weight: bold; letter-spacing: 1px; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+        .nav-links { display: flex; gap: 20px; align-items: center; }
+        .nav-links li { cursor: pointer; padding: 0.5rem 1rem; border-radius: var(--border-radius); transition: 0.3s; }
+        .nav-links li:hover, .nav-links li.active { background-color: var(--railway-blue); }
+        .btn-primary { background-color: var(--accent-orange); color: var(--white); border: none; padding: 0.6rem 1.2rem; border-radius: var(--border-radius); cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .btn-primary:hover { background-color: #c94b1a; }
+        .btn-secondary { background-color: var(--railway-blue); color: var(--white); border: none; padding: 0.6rem 1.2rem; border-radius: var(--border-radius); cursor: pointer; }
+        .btn-danger { background-color: var(--danger); color: var(--white); border: none; padding: 0.6rem 1.2rem; border-radius: var(--border-radius); cursor: pointer; }
+        
+        /* View Management */
+        .view-section { display: none; padding: 2rem 5%; min-height: 80vh; }
+        .view-section.active { display: block; animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Status Indicator */
+        .status-bar { background-color: #ffeb3b; color: #000; text-align: center; padding: 5px; font-size: 0.85rem; font-weight: bold; display: none; }
+        .status-bar.demo-mode { display: block; }
+
+        /* Forms & Cards */
+        .card { background: var(--white); padding: 2rem; border-radius: var(--border-radius); box-shadow: var(--box-shadow); margin-bottom: 2rem; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem; }
+        .form-group { display: flex; flex-direction: column; gap: 0.5rem; }
+        .form-group label { font-weight: 600; font-size: 0.9rem; color: var(--railway-blue); }
+        .form-group input, .form-group select { padding: 0.8rem; border: 1px solid #ccc; border-radius: var(--border-radius); font-size: 1rem; }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--railway-blue); }
+        
+        /* Train Results */
+        .train-card { border: 1px solid #ddd; padding: 1.5rem; border-radius: var(--border-radius); margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; background: var(--white); transition: 0.3s; }
+        .train-card:hover { box-shadow: var(--box-shadow); border-color: var(--railway-blue); }
+        .train-info h3 { color: var(--navy-blue); margin-bottom: 0.5rem; }
+        .train-timings { display: flex; gap: 2rem; color: var(--text-light); font-size: 0.9rem; margin-bottom: 1rem; }
+        .class-tags { display: flex; gap: 10px; }
+        .class-tag { background: var(--light-grey); padding: 5px 10px; border-radius: 4px; font-size: 0.8rem; border: 1px solid #ddd; cursor: pointer; }
+        .class-tag.selected { background: var(--railway-blue); color: white; border-color: var(--railway-blue); }
+
+        /* Passenger Form */
+        .passenger-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 1rem; align-items: center; margin-bottom: 1rem; padding: 1rem; background: var(--light-grey); border-radius: var(--border-radius); }
+        
+        /* Tables */
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: var(--navy-blue); color: var(--white); }
+        tr:hover { background-color: var(--light-grey); }
+        .badge { padding: 5px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; }
+        .badge.success { background: #d4edda; color: #155724; }
+        .badge.warning { background: #fff3cd; color: #856404; }
+        
+        /* Modals & Toasts */
+        .toast-container { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 1000; }
+        .toast { background: var(--navy-blue); color: white; padding: 1rem 2rem; border-radius: var(--border-radius); box-shadow: var(--box-shadow); opacity: 0; transform: translateX(100%); transition: all 0.3s ease; }
+        .toast.show { opacity: 1; transform: translateX(0); }
+        .toast.error { background: var(--danger); }
+        .toast.success { background: var(--success); }
+
+        .loader-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.8); display: none; justify-content: center; align-items: center; z-index: 2000; flex-direction: column; }
+        .spinner { border: 4px solid #f3f3f3; border-top: 4px solid var(--railway-blue); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 10px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Admin Dashboard Grid */
+        .dashboard-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .stat-card { background: var(--white); padding: 1.5rem; border-radius: var(--border-radius); box-shadow: var(--box-shadow); text-align: center; border-left: 5px solid var(--railway-blue); }
+        .stat-card h2 { font-size: 2rem; color: var(--navy-blue); }
+        .stat-card p { color: var(--text-light); }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .navbar { flex-direction: column; gap: 15px; }
+            .nav-links { flex-wrap: wrap; justify-content: center; }
+            .passenger-row { grid-template-columns: 1fr; }
+            .train-card { flex-direction: column; align-items: flex-start; gap: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="demo-status" class="status-bar demo-mode">SYSTEM RUNNING IN DEMO/TESTING MODE - NOT CONNECTED TO LIVE IRCTC</div>
+
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="brand" onclick="navigateTo('home-view')">
+            🚂 KD RAIL BOOKING
+        </div>
+        <ul class="nav-links" id="nav-menu">
+            <li onclick="navigateTo('home-view')" class="nav-item" data-target="home-view">Home</li>
+            <li onclick="navigateTo('pnr-view')" class="nav-item" data-target="pnr-view">PNR Enquiry</li>
+            <li onclick="navigateTo('support-view')" class="nav-item" data-target="support-view">Support</li>
+            <li onclick="navigateTo('auth-view')" id="nav-login" class="nav-item">Login / Register</li>
+            <li onclick="navigateTo('my-bookings-view')" id="nav-bookings" class="nav-item auth-required" style="display:none;" data-target="my-bookings-view">My Bookings</li>
+            <li onclick="navigateTo('admin-view')" id="nav-admin" class="nav-item admin-required" style="display:none;" data-target="admin-view">Admin Panel</li>
+            <li onclick="handleLogout()" id="nav-logout" class="nav-item auth-required" style="display:none;">Logout</li>
+        </ul>
+    </nav>
+
+    <!-- 1. Home / Search View -->
+    <main id="home-view" class="view-section active">
+        <div class="card">
+            <h2 style="margin-bottom: 1.5rem; color: var(--navy-blue);">Book Your Train Ticket</h2>
+            <form id="search-form">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>From Station</label>
+                        <input type="text" id="search-from" placeholder="E.g., NDLS (New Delhi)" required>
+                    </div>
+                    <div class="form-group">
+                        <label>To Station</label>
+                        <input type="text" id="search-to" placeholder="E.g., MMCT (Mumbai Central)" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Journey Date</label>
+                        <input type="date" id="search-date" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Class</label>
+                        <select id="search-class">
+                            <option value="All">All Classes</option>
+                            <option value="1A">1A (First AC)</option>
+                            <option value="2A">2A (Second AC)</option>
+                            <option value="3A">3A (Third AC)</option>
+                            <option value="SL">SL (Sleeper)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Quota</label>
+                        <select id="search-quota">
+                            <option value="GN">General</option>
+                            <option value="TQ">Tatkal</option>
+                            <option value="LD">Ladies</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary" style="width: 100%;">Search Trains</button>
+            </form>
+        </div>
+        <div class="card" style="background: var(--navy-blue); color: white; text-align: center;">
+            <h3>Welcome to KD Rail Booking</h3>
+            <p style="opacity: 0.8; margin-top: 10px;">Experience seamless, secure, and lightning-fast railway ticket booking.</p>
+        </div>
+    </main>
+
+    <!-- 2. Search Results View -->
+    <main id="results-view" class="view-section">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <h2>Search Results</h2>
+            <button onclick="navigateTo('home-view')" class="btn-secondary">Modify Search</button>
+        </div>
+        <div id="train-results-container">
+            <!-- Train Cards injected by JS -->
+        </div>
+    </main>
+
+    <!-- 3. Passenger Details View -->
+    <main id="passenger-view" class="view-section">
+        <h2>Passenger Details</h2>
+        <div class="card" id="selected-train-summary" style="background-color: var(--railway-blue); color: white;">
+            <!-- Train summary injected here -->
+        </div>
+        
+        <form id="booking-form">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h3>Add Passengers</h3>
+                    <button type="button" class="btn-secondary" onclick="addPassengerRow()">+ Add Passenger</button>
+                </div>
+                <div id="passenger-rows-container">
+                    <div class="passenger-row">
+                        <input type="text" placeholder="Full Name" class="pass-name" required>
+                        <input type="number" placeholder="Age" class="pass-age" required min="1" max="120">
+                        <select class="pass-gender" required>
+                            <option value="">Gender</option>
+                            <option value="M">Male</option>
+                            <option value="F">Female</option>
+                            <option value="O">Other</option>
+                        </select>
+                        <select class="pass-berth">
+                            <option value="">No Preference</option>
+                            <option value="LB">Lower</option>
+                            <option value="MB">Middle</option>
+                            <option value="UB">Upper</option>
+                        </select>
+                        <button type="button" class="btn-danger" onclick="this.parentElement.remove(); updateFare();" disabled>X</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Contact Details</h3>
+                <div class="form-grid" style="margin-top: 1rem;">
+                    <div class="form-group">
+                        <label>Email ID</label>
+                        <input type="email" id="contact-email" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Mobile Number</label>
+                        <input type="tel" id="contact-mobile" pattern="[0-9]{10}" required placeholder="10 digit mobile">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h3>Fare Summary</h3>
+                    <p style="font-size: 1.5rem; font-weight: bold; color: var(--navy-blue);">Total: ₹<span id="total-fare">0</span></p>
+                </div>
+                <button type="submit" class="btn-primary">Proceed to Payment</button>
+            </div>
+        </form>
+    </main>
+
+    <!-- 4. Payment View -->
+    <main id="payment-view" class="view-section">
+        <div class="card" style="max-width: 500px; margin: 0 auto;">
+            <h2 style="text-align: center; margin-bottom: 1rem;">Payment Test Gateway</h2>
+            <div style="background: #fff3cd; color: #856404; padding: 10px; border-radius: 5px; margin-bottom: 1rem; font-size: 0.9rem;">
+                <strong>Demo Mode:</strong> No real payment will be deducted. Enter any dummy details.
+            </div>
+            <p style="text-align: center; font-size: 1.2rem; margin-bottom: 1.5rem;">Amount to Pay: <strong>₹<span id="pay-amount">0</span></strong></p>
+            
+            <form id="payment-form">
+                <div class="form-group" style="margin-bottom: 1rem;">
+                    <label>Card Number (Dummy)</label>
+                    <input type="text" placeholder="1111-2222-3333-4444" required>
+                </div>
+                <div class="form-grid" style="margin-bottom: 1.5rem;">
+                    <div class="form-group">
+                        <label>Expiry Date</label>
+                        <input type="text" placeholder="MM/YY" required>
+                    </div>
+                    <div class="form-group">
+                        <label>CVV</label>
+                        <input type="password" placeholder="123" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary" style="width: 100%;">Pay Securely</button>
+            </form>
+        </div>
+    </main>
+
+    <!-- 5. Authentication View -->
+    <main id="auth-view" class="view-section">
+        <div class="card" style="max-width: 400px; margin: 0 auto;">
+            <h2 id="auth-title" style="text-align: center; margin-bottom: 1.5rem;">Login</h2>
+            <form id="auth-form">
+                <div class="form-group" style="margin-bottom: 1rem;">
+                    <label>Email</label>
+                    <input type="email" id="auth-email" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 1.5rem;">
+                    <label>Password</label>
+                    <input type="password" id="auth-password" required>
+                </div>
+                <button type="submit" class="btn-primary" style="width: 100%;" id="auth-btn">Login</button>
+            </form>
+            <p style="text-align: center; margin-top: 1rem; font-size: 0.9rem;">
+                <span id="auth-toggle-text">Don't have an account?</span> 
+                <a href="#" onclick="toggleAuthMode()" style="color: var(--railway-blue); font-weight: bold;">Click here</a>
+            </p>
+            <p style="text-align: center; margin-top: 0.5rem; font-size: 0.8rem;">
+                Admin Login requires an authorized backend admin flag.
+            </p>
+        </div>
+    </main>
+
+    <!-- 6. My Bookings View -->
+    <main id="my-bookings-view" class="view-section">
+        <h2>My Bookings</h2>
+        <div class="card" style="margin-top: 1.5rem; overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Booking ID</th>
+                        <th>Date</th>
+                        <th>Train</th>
+                        <th>Route</th>
+                        <th>Passengers</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="bookings-table-body">
+                    <!-- Bookings injected here -->
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <!-- 7. PNR Enquiry View -->
+    <main id="pnr-view" class="view-section">
+        <div class="card" style="max-width: 500px; margin: 0 auto; text-align: center;">
+            <h2>PNR Enquiry</h2>
+            <p style="margin-bottom: 1.5rem; color: var(--text-light);">Enter your 10-digit PNR number below.</p>
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <input type="text" id="pnr-input" placeholder="Enter PNR Number" maxlength="10">
+            </div>
+            <button onclick="checkPNR()" class="btn-primary">Check Status</button>
+            <div id="pnr-result" style="margin-top: 1.5rem; display: none; text-align: left; background: var(--light-grey); padding: 1rem; border-radius: var(--border-radius);">
+                <!-- Result here -->
+            </div>
+        </div>
+    </main>
+
+    <!-- 8. Admin Dashboard View -->
+    <main id="admin-view" class="view-section">
+        <h2>Admin Dashboard</h2>
+        <div class="dashboard-stats" style="margin-top: 1.5rem;">
+            <div class="stat-card">
+                <h2 id="admin-total-bookings">0</h2>
+                <p>Total Bookings</p>
+            </div>
+            <div class="stat-card">
+                <h2 id="admin-total-revenue">₹0</h2>
+                <p>Total Revenue</p>
+            </div>
+            <div class="stat-card">
+                <h2 id="admin-api-status" style="color: var(--accent-orange);">Disabled</h2>
+                <p>Railway API Status</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Recent System Bookings</h3>
+            <div style="overflow-x: auto; margin-top: 1rem;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Booking ID</th>
+                            <th>User Email</th>
+                            <th>Train</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-bookings-table">
+                        <!-- Admin bookings here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- 9. Support View -->
+    <main id="support-view" class="view-section">
+        <div class="card" style="max-width: 600px; margin: 0 auto;">
+            <h2>Help & Support</h2>
+            <p style="margin-bottom: 1rem;">Need assistance with your booking? Raise a support ticket.</p>
+            <form id="support-form">
+                <div class="form-group" style="margin-bottom: 1rem;">
+                    <label>Subject</label>
+                    <input type="text" required placeholder="Issue with booking / payment">
+                </div>
+                <div class="form-group" style="margin-bottom: 1.5rem;">
+                    <label>Description</label>
+                    <textarea rows="4" style="padding: 0.8rem; border: 1px solid #ccc; border-radius: var(--border-radius); font-family: inherit;" required placeholder="Describe your issue..."></textarea>
+                </div>
+                <button type="submit" class="btn-primary">Submit Ticket</button>
+            </form>
+        </div>
+    </main>
+
+    <!-- Globals: Toasts & Loader -->
+    <div id="toast-container" class="toast-container"></div>
+    <div id="loader" class="loader-overlay">
+        <div class="spinner"></div>
+        <p id="loader-text" style="font-weight: bold; color: var(--navy-blue);">Processing...</p>
+    </div>
+
+    <!-- FIREBASE & JAVASCRIPT LOGIC -->
+    <script type="module">
+        // 1. IMPORT FIREBASE MODULAR SDKs FROM CDN
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, doc, setDoc, serverTimestamp, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        // 2. CONFIGURATION VARIABLES
+        // IMPORTANT: Using the specific keys provided by user, while filling the modular SDK requirements with placeholders.
+        const firebaseConfig = {
+            apiKey: "AIzaSyDbZ4T8264CDQ5LSoH_4L0luB5VKQbiqkU",
+            authDomain: "batrisi-latest-app.firebaseapp.com",
+            projectId: "batrisi-latest-app",
+            storageBucket: "MY_FIREBASE_STORAGE_BUCKET", // Replace in production
+            messagingSenderId: "MY_FIREBASE_MESSAGING_SENDER_ID", // Replace in production
+            appId: "MY_FIREBASE_APP_ID" // Replace in production
+        };
+
+        // 3. INITIALIZE FIREBASE
+        let app, auth, db;
+        try {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+            console.log("Firebase initialized successfully.");
+        } catch (error) {
+            console.error("Firebase Initialization Error:", error);
+            showToast("Firebase Config Error. Running Local Only.", "error");
+        }
+
+        // 4. APP STATE
+        const state = {
+            user: null,
+            isAdmin: false, // In production, verified securely via Firestore Custom Claims or admin collection check
+            currentSearch: {},
+            draftBooking: null,
+            baseFare: 0
+        };
+
+        // 5. RAILWAY DEMO DATA (Since Railway API is disabled pending authorization)
+        const demoTrains = [
+            { id: "12951", name: "Mumbai Rajdhani", from: "MMCT", to: "NDLS", dep: "17:00", arr: "08:32", duration: "15h 32m", classes: ["1A", "2A", "3A"], baseFare: 2500 },
+            { id: "12925", name: "Paschim Express", from: "BDTS", to: "NDLS", dep: "11:25", arr: "10:40", duration: "23h 15m", classes: ["1A", "2A", "3A", "SL"], baseFare: 1100 },
+            { id: "12009", name: "Shatabdi Express", from: "MMCT", to: "ADI", dep: "06:20", arr: "12:40", duration: "6h 20m", classes: ["CC", "EC"], baseFare: 950 },
+            { id: "22691", name: "Rajdhani Exp", from: "SBC", to: "NZM", dep: "20:00", arr: "05:30", duration: "33h 30m", classes: ["1A", "2A", "3A"], baseFare: 3200 }
+        ];
+
+        // 6. UI UTILITIES
+        window.navigateTo = (viewId) => {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(viewId).classList.add('active');
+            const navLink = document.querySelector(`[data-target="${viewId}"]`);
+            if(navLink) navLink.classList.add('active');
+            
+            window.scrollTo(0, 0);
+
+            // Trigger specific data loads
+            if(viewId === 'my-bookings-view') loadMyBookings();
+            if(viewId === 'admin-view') loadAdminDashboard();
+        };
+
+        window.showToast = (message, type = 'success') => {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerText = message;
+            container.appendChild(toast);
+            
+            setTimeout(() => toast.classList.add('show'), 100);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        };
+
+        window.showLoader = (text = "Processing...") => {
+            document.getElementById('loader-text').innerText = text;
+            document.getElementById('loader').style.display = 'flex';
+        };
+        window.hideLoader = () => {
+            document.getElementById('loader').style.display = 'none';
+        };
+
+        // 7. AUTHENTICATION LOGIC
+        let isLoginMode = true;
+        window.toggleAuthMode = () => {
+            isLoginMode = !isLoginMode;
+            document.getElementById('auth-title').innerText = isLoginMode ? 'Login' : 'Register';
+            document.getElementById('auth-btn').innerText = isLoginMode ? 'Login' : 'Create Account';
+            document.getElementById('auth-toggle-text').innerText = isLoginMode ? "Don't have an account?" : "Already have an account?";
+        };
+
+        document.getElementById('auth-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if(!auth) return showToast("Firebase not initialized", "error");
+            
+            const email = document.getElementById('auth-email').value;
+            const password = document.getElementById('auth-password').value;
+            showLoader("Authenticating...");
+
+            try {
+                if (isLoginMode) {
+                    await signInWithEmailAndPassword(auth, email, password);
+                    showToast("Login Successful!");
+                } else {
+                    const userCred = await createUserWithEmailAndPassword(auth, email, password);
+                    // Create user profile in Firestore
+                    await setDoc(doc(db, "users", userCred.user.uid), {
+                        email: email,
+                        role: "customer", // Backend must enforce this
+                        createdAt: serverTimestamp()
+                    });
+                    showToast("Registration Successful!");
+                }
+                document.getElementById('auth-form').reset();
+                navigateTo('home-view');
+            } catch (error) {
+                showToast(error.message, "error");
+            }
+            hideLoader();
+        });
+
+        window.handleLogout = async () => {
+            if(!auth) return;
+            showLoader("Logging out...");
+            await signOut(auth);
+            hideLoader();
+            showToast("Logged out successfully");
+            navigateTo('home-view');
+        };
+
+        // Monitor Auth State
+        if(auth) {
+            onAuthStateChanged(auth, async (user) => {
+                state.user = user;
+                const authReqEls = document.querySelectorAll('.auth-required');
+                const adminReqEls = document.querySelectorAll('.admin-required');
+                const loginEl = document.getElementById('nav-login');
+
+                if (user) {
+                    authReqEls.forEach(el => el.style.display = 'block');
+                    loginEl.style.display = 'none';
+                    if(document.getElementById('contact-email')) {
+                        document.getElementById('contact-email').value = user.email;
+                    }
+
+                    // Simulated Admin Check (Real auth must happen in Firestore Rules)
+                    // If email is admin@kdrail.com, grant admin UI access
+                    if (user.email === 'admin@kdrail.com') {
+                        state.isAdmin = true;
+                        adminReqEls.forEach(el => el.style.display = 'block');
+                    } else {
+                        state.isAdmin = false;
+                        adminReqEls.forEach(el => el.style.display = 'none');
+                    }
+                } else {
+                    authReqEls.forEach(el => el.style.display = 'none');
+                    adminReqEls.forEach(el => el.style.display = 'none');
+                    loginEl.style.display = 'block';
+                    state.isAdmin = false;
+                }
+            });
+        }
+
+        // 8. TRAIN SEARCH LOGIC
+        document.getElementById('search-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const from = document.getElementById('search-from').value.toUpperCase();
+            const to = document.getElementById('search-to').value.toUpperCase();
+            const date = document.getElementById('search-date').value;
+            
+            state.currentSearch = { from, to, date };
+            renderSearchResults();
+            navigateTo('results-view');
+        });
+
+        function renderSearchResults() {
+            const container = document.getElementById('train-results-container');
+            container.innerHTML = '';
+            
+            // Dummy filter logic
+            const results = demoTrains.filter(t => 
+                t.from.includes(state.currentSearch.from.substring(0,3)) || 
+                t.to.includes(state.currentSearch.to.substring(0,3)) ||
+                true // Showing all for demo purposes
+            );
+
+            if (results.length === 0) {
+                container.innerHTML = '<p>No trains found for this route on selected date.</p>';
+                return;
+            }
+
+            results.forEach(train => {
+                const card = document.createElement('div');
+                card.className = 'train-card';
+                card.innerHTML = `
+                    <div class="train-info">
+                        <h3>${train.name} (${train.id})</h3>
+                        <div class="train-timings">
+                            <span><strong>${train.from}</strong> ${train.dep}</span>
+                            <span>&#8594; ${train.duration} &#8594;</span>
+                            <span><strong>${train.to}</strong> ${train.arr}</span>
+                        </div>
+                        <div class="class-tags">
+                            ${train.classes.map(c => `<span class="class-tag">${c}</span>`).join('')}
+                        </div>
+                    </div>
+                    <div>
+                        <p style="margin-bottom:10px; font-weight:bold; color:var(--accent-orange)">Starts at ₹${train.baseFare}</p>
+                        <button class="btn-primary" onclick="initiateBooking('${train.id}')">Book Now</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // 9. BOOKING PROCESS
+        window.initiateBooking = (trainId) => {
+            if (!state.user) {
+                showToast("Please login to book tickets", "error");
+                navigateTo('auth-view');
+                return;
+            }
+
+            const train = demoTrains.find(t => t.id === trainId);
+            state.draftBooking = { train, date: state.currentSearch.date };
+            state.baseFare = train.baseFare;
+            
+            document.getElementById('selected-train-summary').innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <h3>${train.name} (${train.id})</h3>
+                        <p>${train.from} to ${train.to} | Journey Date: ${state.currentSearch.date}</p>
+                    </div>
+                    <div>
+                        <strong>Base Fare: ₹${train.baseFare}</strong>
+                    </div>
+                </div>
+            `;
+            
+            // Reset form
+            document.getElementById('passenger-rows-container').innerHTML = `
+                <div class="passenger-row">
+                    <input type="text" placeholder="Full Name" class="pass-name" required>
+                    <input type="number" placeholder="Age" class="pass-age" required min="1" max="120">
+                    <select class="pass-gender" required>
+                        <option value="">Gender</option><option value="M">Male</option><option value="F">Female</option>
+                    </select>
+                    <select class="pass-berth">
+                        <option value="">No Preference</option><option value="LB">Lower</option><option value="MB">Middle</option><option value="UB">Upper</option>
+                    </select>
+                    <button type="button" class="btn-danger" disabled>X</button>
+                </div>
+            `;
+            updateFare();
+            navigateTo('passenger-view');
+        };
+
+        window.addPassengerRow = () => {
+            const container = document.getElementById('passenger-rows-container');
+            if (container.children.length >= 6) {
+                showToast("Maximum 6 passengers allowed per ticket", "error");
+                return;
+            }
+            const row = document.createElement('div');
+            row.className = 'passenger-row';
+            row.innerHTML = `
+                <input type="text" placeholder="Full Name" class="pass-name" required>
+                <input type="number" placeholder="Age" class="pass-age" required min="1" max="120">
+                <select class="pass-gender" required>
+                    <option value="">Gender</option><option value="M">Male</option><option value="F">Female</option>
+                </select>
+                <select class="pass-berth">
+                    <option value="">No Preference</option><option value="LB">Lower</option><option value="MB">Middle</option><option value="UB">Upper</option>
+                </select>
+                <button type="button" class="btn-danger" onclick="this.parentElement.remove(); updateFare();">X</button>
+            `;
+            container.appendChild(row);
+            updateFare();
+        };
+
+        window.updateFare = () => {
+            const count = document.getElementById('passenger-rows-container').children.length;
+            const total = count * state.baseFare;
+            document.getElementById('total-fare').innerText = total;
+            document.getElementById('pay-amount').innerText = total;
+        };
+
+        document.getElementById('booking-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            // Gather passenger data
+            const rows = document.querySelectorAll('.passenger-row');
+            const passengers = [];
+            rows.forEach(row => {
+                passengers.push({
+                    name: row.querySelector('.pass-name').value,
+                    age: row.querySelector('.pass-age').value,
+                    gender: row.querySelector('.pass-gender').value,
+                    berthPref: row.querySelector('.pass-berth').value
+                });
+            });
+
+            state.draftBooking.passengers = passengers;
+            state.draftBooking.contact = {
+                email: document.getElementById('contact-email').value,
+                mobile: document.getElementById('contact-mobile').value
+            };
+            state.draftBooking.totalAmount = passengers.length * state.baseFare;
+
+            navigateTo('payment-view');
+        });
+
+        // 10. PAYMENT & FIRESTORE SAVE
+        document.getElementById('payment-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if(!db || !state.user) return showToast("Database/Auth error", "error");
+
+            showLoader("Processing Payment & Generating Ticket...");
+            
+            // Simulate Payment Gateway Delay
+            await new Promise(resolve => setTimeout(resolve, 2000));
+
+            // Generate fake PNR and internal Booking ID
+            const pnr = Math.floor(1000000000 + Math.random() * 9000000000).toString(); // 10 digit
+            const bookingId = "KDB" + Math.floor(100000 + Math.random() * 900000);
+
+            try {
+                // Save to Firestore `bookings` collection
+                await addDoc(collection(db, "bookings"), {
+                    bookingId: bookingId,
+                    userId: state.user.uid,
+                    pnr: pnr,
+                    trainDetails: state.draftBooking.train,
+                    journeyDate: state.draftBooking.date,
+                    passengers: state.draftBooking.passengers,
+                    contact: state.draftBooking.contact,
+                    totalAmount: state.draftBooking.totalAmount,
+                    paymentStatus: "SUCCESS",
+                    bookingStatus: "CONFIRMED",
+                    createdAt: serverTimestamp()
+                });
+
+                hideLoader();
+                showToast("Ticket Booked Successfully! PNR: " + pnr, "success");
+                navigateTo('my-bookings-view');
+
+            } catch (error) {
+                hideLoader();
+                console.error("Booking Error: ", error);
+                showToast("Failed to create booking in database.", "error");
+            }
+        });
+
+        // 11. FETCH BOOKINGS (User)
+        async function loadMyBookings() {
+            if(!db || !state.user) return;
+            const tbody = document.getElementById('bookings-table-body');
+            tbody.innerHTML = '<tr><td colspan="7">Loading...</td></tr>';
+            
+            try {
+                const q = query(collection(db, "bookings"), where("userId", "==", state.user.uid), orderBy("createdAt", "desc"));
+                const querySnapshot = await getDocs(q);
+                
+                tbody.innerHTML = '';
+                if(querySnapshot.empty) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No bookings found.</td></tr>';
+                    return;
+                }
+
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    const dateObj = data.createdAt ? data.createdAt.toDate().toLocaleDateString() : 'N/A';
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><strong>${data.bookingId}</strong><br><small>PNR: ${data.pnr}</small></td>
+                            <td>${data.journeyDate}<br><small>Booked: ${dateObj}</small></td>
+                            <td>${data.trainDetails.name} (${data.trainDetails.id})</td>
+                            <td>${data.trainDetails.from} &rarr; ${data.trainDetails.to}</td>
+                            <td>${data.passengers.length} pax</td>
+                            <td><span class="badge success">${data.bookingStatus}</span></td>
+                            <td><button class="btn-secondary" style="padding: 4px 8px; font-size: 0.8rem;" onclick="showToast('Cancel feature requires Railway API integration')">Cancel</button></td>
+                        </tr>
+                    `;
+                });
+            } catch (error) {
+                console.error("Error fetching bookings:", error);
+                // Firestore requires indexes for compound queries. Providing fallback if index missing.
+                if(error.message.includes('index')) {
+                    tbody.innerHTML = `<tr><td colspan="7" style="color:var(--danger);">Firestore Index Required. Check console for URL. Temporary bypass enabled.</td></tr>`;
+                    // Fallback without orderBy
+                    const fallQ = query(collection(db, "bookings"), where("userId", "==", state.user.uid));
+                    const fallSnap = await getDocs(fallQ);
+                    tbody.innerHTML = '';
+                    fallSnap.forEach((doc) => {
+                        const data = doc.data();
+                        tbody.innerHTML += `
+                            <tr>
+                                <td><strong>${data.bookingId}</strong><br><small>PNR: ${data.pnr}</small></td>
+                                <td>${data.journeyDate}</td>
+                                <td>${data.trainDetails.name}</td>
+                                <td>${data.trainDetails.from} &rarr; ${data.trainDetails.to}</td>
+                                <td>${data.passengers.length} pax</td>
+                                <td><span class="badge success">${data.bookingStatus}</span></td>
+                                <td><button class="btn-secondary" style="padding: 4px 8px; font-size: 0.8rem;">View</button></td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="7">Error loading bookings.</td></tr>';
+                }
+            }
+        }
+
+        // 12. PNR ENQUIRY (Simulated)
+        window.checkPNR = async () => {
+            const pnr = document.getElementById('pnr-input').value;
+            if (pnr.length !== 10) return showToast("Enter valid 10 digit PNR", "error");
+            
+            showLoader("Fetching PNR Status...");
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            hideLoader();
+
+            // Simulate finding in local DB (In reality, calls Railway API)
+            const resultDiv = document.getElementById('pnr-result');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = `
+                <h3>PNR Status: ${pnr}</h3>
+                <p><strong>Current Status:</strong> <span style="color:var(--success); font-weight:bold;">CNF (Confirmed)</span></p>
+                <p><strong>Chart Status:</strong> Not Prepared</p>
+                <p style="margin-top:10px; font-size:0.85rem; color:var(--text-light);">* This is a simulated result. Real-time Indian Railways PNR API integration is currently disabled pending provider credentials.</p>
+            `;
+        };
+
+        // 13. ADMIN DASHBOARD
+        async function loadAdminDashboard() {
+            if(!db || !state.isAdmin) return;
+            const tbody = document.getElementById('admin-bookings-table');
+            tbody.innerHTML = '<tr><td colspan="5">Loading...</td></tr>';
+            
+            try {
+                // In production, limit this query and paginate
+                const q = query(collection(db, "bookings"));
+                const querySnapshot = await getDocs(q);
+                
+                let totalRev = 0;
+                tbody.innerHTML = '';
+                
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    totalRev += data.totalAmount || 0;
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${data.bookingId}</td>
+                            <td>${data.contact?.email || 'N/A'}</td>
+                            <td>${data.trainDetails?.name}</td>
+                            <td>₹${data.totalAmount}</td>
+                            <td><span class="badge success">${data.bookingStatus}</span></td>
+                        </tr>
+                    `;
+                });
+
+                document.getElementById('admin-total-bookings').innerText = querySnapshot.size;
+                document.getElementById('admin-total-revenue').innerText = "₹" + totalRev;
+
+            } catch (error) {
+                console.error("Admin Load Error:", error);
+                tbody.innerHTML = '<tr><td colspan="5">Error loading admin data. Ensure Admin Security Rules are set.</td></tr>';
+            }
+        }
+
+        // 14. SUPPORT TICKET SUBMISSION
+        document.getElementById('support-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if(!db) return showToast("DB not connected", "error");
+            showLoader("Submitting ticket...");
+            
+            try {
+                await addDoc(collection(db, "support_tickets"), {
+                    userId: state.user ? state.user.uid : 'guest',
+                    subject: e.target[0].value,
+                    description: e.target[1].value,
+                    status: 'OPEN',
+                    createdAt: serverTimestamp()
+                });
+                hideLoader();
+                showToast("Support ticket raised successfully");
+                e.target.reset();
+            } catch (error) {
+                hideLoader();
+                showToast("Error raising ticket", "error");
+            }
+        });
+
+        // 15. RAILWAY API ARCHITECTURE (Disabled / Prepared)
+        const RailwayAPI = {
+            searchTrains: async (from, to, date) => { console.warn("Railway API Disabled"); return demoTrains; },
+            getTrainAvailability: async (trainId, date, cls) => { console.warn("Railway API Disabled"); return { status: 'AVAILABLE', seats: 100 }; },
+            getTrainFare: async (trainId, from, to, cls) => { console.warn("Railway API Disabled"); return 1000; },
+            createRailwayBooking: async (bookingData) => { console.warn("Railway API Disabled"); return { status: 'SUCCESS', pnr: '1234567890' }; },
+            getPNRStatus: async (pnr) => { console.warn("Railway API Disabled"); return { currentStatus: 'CNF' }; },
+            cancelRailwayBooking: async (pnr) => { console.warn("Railway API Disabled"); return { status: 'CANCELLED' }; }
+        };
+
+        // Initialize Date picker min limit
+        const today = new Date().toISOString().split('T')[0];
+        if(document.getElementById('search-date')) document.getElementById('search-date').min = today;
+
+    </script>
+</body>
+</html>
